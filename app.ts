@@ -3,13 +3,16 @@ interface Rec { id: string; createdAt: string; updatedAt: string; source: string
 type Field = [key: string, label: string, type?: string, options?: string[]];
 
 // 将来のPhaseで使うストアも先に用意しておく
-const LABELS = { family: "家族", goals: "目標", tasks: "タスク", preferences: "", events: "", places: "", expenses: "", assets: "", documents: "", insights: "", proposals: "", feedback: "", aiSessions: "" };
+const LABELS = { family: "家族", goals: "目標", tasks: "タスク", preferences: "", events: "予定", places: "", expenses: "支出", assets: "", documents: "取込んだファイル", insights: "", proposals: "", feedback: "", aiSessions: "" };
 const STORES = Object.keys(LABELS) as Store[];
 const SCHEMA = 1;
 const FIELDS: Partial<Record<Store, Field[]>> = {
   family: [["name", "名前（必須）"], ["relation", "続柄"], ["birthday", "誕生日", "date"], ["school", "学校・習い事"], ["hobbies", "趣味・興味"], ["likes", "好きなもの"], ["dislikes", "苦手なもの"], ["places", "行きたい場所"], ["history", "過去の経験・記録", "textarea"], ["memo", "メモ", "textarea"]],
   goals: [["name", "目標（必須）"], ["member", "関係する家族", "member"], ["due", "期限", "date"], ["status", "状態", "select", ["進行中", "達成"]], ["memo", "メモ", "textarea"]],
   tasks: [["name", "タスク（必須）"], ["member", "担当", "member"], ["due", "期限", "date"], ["status", "状態", "select", ["未完了", "完了"]], ["memo", "メモ", "textarea"]],
+  events: [["name", "予定（必須）"], ["date", "日付", "date"], ["place", "場所"], ["member", "関係する家族", "member"], ["memo", "メモ・根拠", "textarea"]],
+  expenses: [["name", "内容（必須）"], ["date", "日付", "date"], ["amount", "金額（円）", "number"], ["place", "場所"], ["member", "関係する家族", "member"], ["memo", "メモ・根拠", "textarea"]],
+  documents: [["name", "ファイル名（必須）"], ["memo", "メモ", "textarea"]],
 };
 
 let db: IDBDatabase;
@@ -51,11 +54,11 @@ async function render() {
   const names = new Map(family.map(f => [f.id, f.name]));
   const byDue = (a: Rec, b: Rec) => (a.due || "9999").localeCompare(b.due || "9999");
   goals.sort(byDue); tasks.sort(byDue);
-  $("nav").innerHTML = [["home", "ホーム"], ["family", "家族"], ["plan", "目標"], ["settings", "設定"]]
+  $("nav").innerHTML = [["home", "ホーム"], ["family", "家族"], ["plan", "目標"], ["import", "取込"], ["settings", "設定"]]
     .map(([k, l]) => `<button data-tab="${k}" ${k === tab ? "aria-current=page" : ""}>${l}</button>`).join("");
   const view = $("view");
   if (editing) return renderForm(family);
-  $("title").textContent = tab === "home" ? new Date().toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" }) : ({ family: "家族", plan: "目標とタスク", settings: "設定" } as any)[tab];
+  $("title").textContent = tab === "home" ? new Date().toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" }) : ({ family: "家族", plan: "目標とタスク", import: "ファイル取込み", settings: "設定" } as any)[tab];
   if (tab === "home") {
     const md = today().slice(5);
     const births = family.filter(f => f.birthday?.slice(5) === md).map(f => `<p>今日は${esc(f.name)}の誕生日です。</p>`).join("");
@@ -69,6 +72,8 @@ async function render() {
     view.innerHTML = list("family", family, names, "まだ登録がありません。") + addButton("family");
   } else if (tab === "plan") {
     view.innerHTML = `<h2>目標</h2>${list("goals", goals, names, "目標はまだありません。")}${addButton("goals")}<h2>タスク</h2>${list("tasks", tasks, names, "タスクはまだありません。")}${addButton("tasks")}`;
+  } else if (tab === "import") {
+    await renderImport(view, family, names);
   } else {
     view.innerHTML = `<p>データはこの端末の中だけに保存されます。最後のバックアップ：${esc(localStore("lp-backup")?.slice(0, 10) || "なし")}</p>
       <button class="primary" id="export">バックアップを保存</button>
