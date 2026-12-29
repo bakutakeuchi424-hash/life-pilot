@@ -96,6 +96,7 @@ async function renderImport(view: HTMLElement, family: Rec[], names: Map<string,
   const field = (i: number, k: string, label: string, v: string, type = "text") => `<label>${label}<input type="${type}" data-c="${i}:${k}" value="${esc(v)}"></label>`;
   const select = (i: number, k: string, label: string, cur: string, opts: string[][]) => `<label>${label}<select data-c="${i}:${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
   view.innerHTML = `<p>学校のおたより、明細などを読み取ります。個人情報を含むファイルは内容をよく確認してください。</p>
+    <p><b>写真や画像は、「写真」アプリで文字を長押しでコピーして、下の欄に貼り付けるのがおすすめです。</b>画像ファイルを直接選ぶと、数字を読み間違えることがあります。</p>
     <label>ファイルを選ぶ（PDF・Excel・CSV・画像・テキスト）<input type="file" id="pick" accept=".pdf,.xlsx,.xls,.csv,.txt,image/*"></label>
     <label>または文章を貼り付ける<textarea id="paste" rows="3"></textarea></label><button id="readPaste">文章を読み取る</button>
     <p>${esc(notice)}</p>`
