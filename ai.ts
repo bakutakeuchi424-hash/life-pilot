@@ -5,7 +5,7 @@ const AI_PURPOSES: Record<string, string> = {
   "週次分析": "この1週間の振り返りと、来週に向けた改善点を教えてください。",
   "タスク提案": "目標と予定を踏まえて、次にやるとよいタスクを提案してください。",
 };
-const AI_DATA: Record<string, string> = { family: "家族", goals: "目標", tasks: "タスク", events: "予定", expenses: "支出（直近30日）", places: "お出かけ記録" };
+const AI_DATA: Record<string, string> = { family: "家族", goals: "目標", tasks: "タスク", events: "予定", expenses: "支出（直近30日）", places: "お出かけ記録", assets: "住宅・車・持ち物" };
 
 interface Draft { ai: string; purpose: string; prompt: string; refs: Record<string, string>; names: [string, string][] }
 interface Idea { on: boolean; name: string; reason: string; evidence: string }
@@ -35,7 +35,7 @@ async function collectData(stores: string[], maskOn: boolean) {
     body += `\n■${AI_DATA[store]}\n` + rs.map((r, i) => {
       const parts = store === "family"
         ? [r.name, r.relation, ageOf(r.birthday), r.school, r.hobbies && "趣味:" + r.hobbies, r.likes && "好き:" + r.likes, r.dislikes && "苦手:" + r.dislikes, r.places && "行きたい:" + r.places]
-        : [r.name, r.date, r.due && "期限:" + r.due, r.amount && r.amount + "円", r.place, r.status, r.rating, store === "places" && r.memo, who(r.member)];
+        : [r.name, r.date, r.due && "期限:" + r.due, r.amount && r.amount + "円", r.category, r.warranty && "保証期限:" + r.warranty, r.cost && "年間" + r.cost + "円", r.place, r.status, r.rating, store === "places" && r.memo, who(r.member)];
       const key = store.slice(0, 2).toUpperCase() + (i + 1);
       const line = parts.filter(Boolean).join(" / ").replace(/\s+/g, " ");
       refs[key] = line;
