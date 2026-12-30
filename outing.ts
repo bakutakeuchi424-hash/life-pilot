@@ -36,6 +36,9 @@ async function buildOuting() {
 この日の登録済みの予定：${busy.join("、") || "なし"}
 家族の好み・苦手・行きたい場所と、過去の感想を反映してください。予算の内訳の目安も理由に書いてください。営業時間・料金・混雑は、確認できていなければ「要確認」と書いてください。`;
   const ai = val("outAi"), maskOn = checked("outMask");
+  if ((v.length.includes("泊") || Number(v.budget) >= 50000) && confirm("大きな旅行（宿泊か5万円以上）です。3社協議で比べますか？")) {
+    councilTopic = request; tab = "council"; await render(); return scrollTo(0, 0);
+  }
   tab = "ai";
   await buildPrompt(ai, "お出かけ企画", ["family", "goals", "events", "expenses", "places"], maskOn, request);
   scrollTo(0, 0);

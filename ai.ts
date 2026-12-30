@@ -18,7 +18,7 @@ const ageOf = (b: string) => b ? Math.floor((Number(today().replace(/-/g, "")) -
 const checked = (id: string) => (document.getElementById(id) as HTMLInputElement).checked;
 const val = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
 
-async function buildPrompt(ai: string, purpose: string, stores: string[], maskOn: boolean, request = AI_PURPOSES[purpose]) {
+async function collectData(stores: string[], maskOn: boolean) {
   const family = await all("family");
   const names: [string, string][] = maskOn ? family.map((f, i) => [f.name, `家族${String.fromCharCode(65 + i)}`]) : [];
   const mask = (t: string) => [...names].sort((a, b) => b[0].length - a[0].length).reduce((s, [real, alias]) => s.split(real).join(alias), t);
@@ -42,6 +42,11 @@ async function buildPrompt(ai: string, purpose: string, stores: string[], maskOn
       return `[${key}] ${mask(line)}`;
     }).join("\n") + "\n";
   }
+  return { body, refs, names, mask };
+}
+
+async function buildPrompt(ai: string, purpose: string, stores: string[], maskOn: boolean, request = AI_PURPOSES[purpose]) {
+  const { body, refs, names, mask } = await collectData(stores, maskOn);
   if (!body) return alert("送る情報がありません。項目を選ぶか、先にデータを登録してください");
   const prompt = `あなたは家族の生活を支えるマネージャーです。今日は${today()}です。
 ${mask(request)}
@@ -92,7 +97,7 @@ async function renderAI(view: HTMLElement, family: Rec[], names: Map<string, str
   const saved = (await all("proposals")).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const opts = (list: string[], cur?: string | null) => list.map(o => `<option ${o === cur ? "selected" : ""}>${o}</option>`).join("");
   const box = (id: string, label: string, on: boolean) => `<label class="check"><input type="checkbox" id="${id}" ${on ? "checked" : ""}>${label}</label>`;
-  view.innerHTML = `<h2>1. 質問文を作る</h2>
+  view.innerHTML = `<button data-tab="council">大きな判断は「3社協議」へ</button><h2>1. 質問文を作る</h2>
     <label>使うAI<select id="aiName">${opts(Object.keys(AI_SITES), d?.ai || localStore("lp-ai"))}</select></label>
     <label>目的<select id="aiPurpose">${opts(Object.keys(AI_PURPOSES), d?.purpose)}</select></label>
     ${Object.entries(AI_DATA).map(([k, l]) => box("ai_" + k, l, k !== "expenses")).join("")}

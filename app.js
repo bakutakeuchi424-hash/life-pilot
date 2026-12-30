@@ -1,6 +1,6 @@
 "use strict";
 // 将来のPhaseで使うストアも先に用意しておく
-const LABELS = { family: "家族", goals: "目標", tasks: "タスク", preferences: "", events: "予定", places: "お出かけ記録", expenses: "支出", assets: "", documents: "取込んだファイル", insights: "", proposals: "提案", feedback: "", aiSessions: "" };
+const LABELS = { family: "家族", goals: "目標", tasks: "タスク", preferences: "", events: "予定", places: "お出かけ記録", expenses: "支出", assets: "", documents: "取込んだファイル", insights: "", proposals: "提案", feedback: "", aiSessions: "AIの記録" };
 const STORES = Object.keys(LABELS);
 const SCHEMA = 1;
 const FIELDS = {
@@ -12,6 +12,7 @@ const FIELDS = {
     documents: [["name", "ファイル名（必須）"], ["memo", "メモ", "textarea"]],
     proposals: [["name", "提案（必須）"], ["reason", "理由", "textarea"], ["evidence", "根拠となるデータ", "textarea"], ["ai", "使用したAI"], ["decision", "あなたの判断", "select", ["未判断", "採用", "見送り"]], ["progress", "実行状況", "select", ["未着手", "実行中", "完了"]], ["memo", "メモ", "textarea"]],
     places: [["name", "行った場所（必須）"], ["date", "日付", "date"], ["member", "特に楽しんだ人", "member"], ["rating", "感想", "select", ["また行きたい", "ふつう", "もういい"]], ["amount", "かかった金額（円）", "number"], ["memo", "メモ", "textarea"]],
+    aiSessions: [["name", "件名（必須）"], ["answer", "内容", "textarea"], ["memo", "メモ", "textarea"]],
 };
 let db;
 let tab = "home";
@@ -58,11 +59,11 @@ async function render() {
     goals.sort(byDue);
     tasks.sort(byDue);
     $("nav").innerHTML = [["home", "ホーム"], ["family", "家族"], ["plan", "目標"], ["import", "取込"], ["outing", "外出"], ["ai", "AI"], ["settings", "設定"]]
-        .map(([k, l]) => `<button data-tab="${k}" ${k === tab ? "aria-current=page" : ""}>${l}</button>`).join("");
+        .map(([k, l]) => `<button data-tab="${k}" ${k === (tab === "council" ? "ai" : tab) ? "aria-current=page" : ""}>${l}</button>`).join("");
     const view = $("view");
     if (editing)
         return renderForm(family);
-    $("title").textContent = tab === "home" ? new Date().toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" }) : { family: "家族", plan: "目標とタスク", import: "ファイル取込み", ai: "AI分析", outing: "お出かけ・旅行", settings: "設定" }[tab];
+    $("title").textContent = tab === "home" ? new Date().toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" }) : { family: "家族", plan: "目標とタスク", import: "ファイル取込み", ai: "AI分析", outing: "お出かけ・旅行", council: "3社協議", settings: "設定" }[tab];
     if (tab === "home") {
         const md = today().slice(5);
         const births = family.filter(f => f.birthday?.slice(5) === md).map(f => `<p>今日は${esc(f.name)}の誕生日です。</p>`).join("");
@@ -78,6 +79,9 @@ async function render() {
     }
     else if (tab === "plan") {
         view.innerHTML = `<h2>目標</h2>${list("goals", goals, names, "目標はまだありません。")}${addButton("goals")}<h2>タスク</h2>${list("tasks", tasks, names, "タスクはまだありません。")}${addButton("tasks")}`;
+    }
+    else if (tab === "council") {
+        await renderCouncil(view);
     }
     else if (tab === "outing") {
         await renderOuting(view);
