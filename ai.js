@@ -41,7 +41,7 @@ async function collectData(stores, maskOn) {
         body += `\n■${AI_DATA[store]}\n` + rs.map((r, i) => {
             const parts = store === "family"
                 ? [r.name, r.relation, ageOf(r.birthday), r.school, r.hobbies && "趣味:" + r.hobbies, r.likes && "好き:" + r.likes, r.dislikes && "苦手:" + r.dislikes, r.places && "行きたい:" + r.places]
-                : [r.name, r.date, r.due && "期限:" + r.due, r.amount && r.amount + "円", r.category, r.warranty && "保証期限:" + r.warranty, r.cost && "年間" + r.cost + "円", r.place, r.status, r.rating, store === "places" && r.memo, who(r.member)];
+                : [r.name, r.date, r.due && "期限:" + r.due, r.amount && r.amount + "円", r.category, r.warranty && "保証期限:" + r.warranty, r.cost && "年間" + r.cost + "円", r.year && "出費予定:" + r.year + "年", r.plan && "予定額:" + r.plan + "円", r.place, r.status, r.rating, store === "places" && r.memo, who(r.member)];
             const key = store.slice(0, 2).toUpperCase() + (i + 1);
             const line = parts.filter(Boolean).join(" / ").replace(/\s+/g, " ");
             refs[key] = line;

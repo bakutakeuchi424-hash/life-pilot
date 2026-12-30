@@ -16,7 +16,7 @@ const FIELDS: Partial<Record<Store, Field[]>> = {
   proposals: [["name", "提案（必須）"], ["reason", "理由", "textarea"], ["evidence", "根拠となるデータ", "textarea"], ["ai", "使用したAI"], ["decision", "あなたの判断", "select", ["未判断", "採用", "見送り"]], ["progress", "実行状況", "select", ["未着手", "実行中", "完了"]], ["memo", "メモ", "textarea"]],
   places: [["name", "行った場所（必須）"], ["date", "日付", "date"], ["member", "特に楽しんだ人", "member"], ["rating", "感想", "select", ["また行きたい", "ふつう", "もういい"]], ["amount", "かかった金額（円）", "number"], ["memo", "メモ", "textarea"]],
   aiSessions: [["name", "件名（必須）"], ["answer", "内容", "textarea"], ["memo", "メモ", "textarea"]],
-  assets: [["name", "名前（必須）"], ["category", "種類", "select", ["住宅", "車", "家電", "保険・契約", "その他"]], ["due", "次の点検・更新日", "date"], ["warranty", "保証の期限", "date"], ["cost", "年間の費用（円）", "number"], ["memo", "メモ（型番、購入日など）", "textarea"]],
+  assets: [["name", "名前（必須）"], ["category", "種類", "select", ["住宅", "車", "家電", "保険・契約", "その他"]], ["due", "次の点検・更新日", "date"], ["warranty", "保証の期限", "date"], ["cost", "年間の費用（円）", "number"], ["year", "大きな出費の予定年（西暦）", "number"], ["plan", "予定の金額（円）", "number"], ["memo", "メモ（型番、購入日など）", "textarea"]],
 };
 
 let db: IDBDatabase;
@@ -45,7 +45,7 @@ const today = () => new Date().toLocaleDateString("sv-SE");
 function row(s: Store, r: Rec, names: Map<string, string>) {
   const done = r.status === "完了" || r.status === "達成";
   const late = !done && r.due && r.due < today();
-  const info = s === "events" ? [r.date, r.place, names.get(r.member)] : s === "assets" ? [r.category, r.due && "次回 " + r.due, r.warranty && "保証 " + r.warranty] : s === "expenses" ? [r.date, r.amount && r.amount + "円"] : s === "places" ? [r.date, r.rating] : s === "proposals" ? [r.ai, r.decision, r.progress] : s === "family" ? [r.relation, r.birthday, r.hobbies] : [names.get(r.member), r.due && (late ? "期限超過 " : "期限 ") + r.due];
+  const info = s === "events" ? [r.date, r.place, names.get(r.member)] : s === "assets" ? [r.category, r.due && "次回 " + r.due, r.warranty && "保証 " + r.warranty, r.year && r.year + "年予定", r.cost && "年" + r.cost + "円", r.plan && r.plan + "円"] : s === "expenses" ? [r.date, r.amount && r.amount + "円"] : s === "places" ? [r.date, r.rating] : s === "proposals" ? [r.ai, r.decision, r.progress] : s === "family" ? [r.relation, r.birthday, r.hobbies] : [names.get(r.member), r.due && (late ? "期限超過 " : "期限 ") + r.due];
   const check = s === "tasks" ? `<button data-toggle="${esc(r.id)}" aria-label="完了を切替">${done ? "✓" : "○"}</button>` : "";
   return `<div class="row ${done ? "done" : ""}">${check}<div data-edit="${s}:${esc(r.id)}" role="button" tabindex="0"><b>${esc(r.name)}</b><br><small>${esc(info.filter(Boolean).join("　"))}</small></div></div>`;
 }
@@ -91,7 +91,7 @@ async function render() {
   } else {
     view.innerHTML = `<p>データはこの端末の中だけに保存されます。最後のバックアップ：${esc(localStore("lp-backup")?.slice(0, 10) || "なし")}</p>
       <button class="primary" id="export">バックアップを保存</button>
-      <label>バックアップから復元（今のデータは置き換わります）<input type="file" id="import" accept=".json,application/json"></label>`;
+      <h2>MY LIFE OSと連携</h2><p>車の費用・大きな出費・毎月の支出だけを取り込みます。資産・借入・収入・株は読み込みません。</p><label>MY LIFE OSのJSONを選ぶ<input type="file" id="mlos" accept=".json,application/json"></label><h2>復元</h2><label>バックアップから復元（今のデータは置き換わります）<input type="file" id="import" accept=".json,application/json"></label>`;
   }
 }
 

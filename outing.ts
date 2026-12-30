@@ -19,7 +19,7 @@ async function renderOuting(view: HTMLElement) {
       ? `<select data-out="${k}">${options.map(o => `<option ${o === v[k] ? "selected" : ""}>${o}</option>`).join("")}</select>`
       : `<input type="${type}" data-out="${k}" value="${esc(v[k])}">`}</label>`).join("")
     + `<label>使うAI<select id="outAi">${Object.keys(AI_SITES).map(o => `<option ${o === localStore("lp-ai") ? "selected" : ""}>${o}</option>`).join("")}</select></label>
-      <label class="check"><input type="checkbox" id="outMask" checked>家族の名前を伏せる</label>
+      <label class="check"><input type="checkbox" id="outMask" checked>家族の名前を伏せる</label><label class="check"><input type="checkbox" id="outMoney">支出の金額を送る</label>
       <button class="primary" id="outBuild">企画の質問文を作る</button>
       <h2>お出かけの記録</h2>${list("places", places, new Map(), "行った場所を記録すると、次の企画に反映されます。")}${addButton("places")}`;
 }
@@ -35,12 +35,12 @@ async function buildOuting() {
 条件：日付 ${v.date}／期間 ${v.length}／出発地 ${v.area || "不明"}／予算 ${v.budget ? v.budget + "円" : "指定なし"}／片道 ${v.travel}／${v.indoor}／天気 ${v.weather}／希望 ${v.wish || "なし"}
 この日の登録済みの予定：${busy.join("、") || "なし"}
 家族の好み・苦手・行きたい場所と、過去の感想を反映してください。予算の内訳の目安も理由に書いてください。営業時間・料金・混雑は、確認できていなければ「要確認」と書いてください。`;
-  const ai = val("outAi"), maskOn = checked("outMask");
+  const ai = val("outAi"), maskOn = checked("outMask"), money = checked("outMoney");
   if ((v.length.includes("泊") || Number(v.budget) >= 50000) && confirm("大きな旅行（宿泊か5万円以上）です。3社協議で比べますか？")) {
     councilTopic = request; tab = "council"; await render(); return scrollTo(0, 0);
   }
   tab = "ai";
-  await buildPrompt(ai, "お出かけ企画", ["family", "goals", "events", "expenses", "places"], maskOn, request);
+  await buildPrompt(ai, "お出かけ企画", ["family", "goals", "events", "places", ...(money ? ["expenses"] : [])], maskOn, request);
   scrollTo(0, 0);
 }
 

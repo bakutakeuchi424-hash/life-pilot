@@ -20,6 +20,9 @@ async function check() {
                 continue;
             out.push({ level: d <= dayOffset(30) ? 0 : 1, title: `${a.name}の${label}${d < today() ? "が過ぎています" : "が近づいています"}`, evidence: `${label}：${d}`, due: d });
         }
+    for (const a of assets)
+        if (a.year && Number(a.year) <= Number(today().slice(0, 4)) + 1)
+            out.push({ level: 1, title: `${a.name}の出費の準備時期です`, evidence: `予定年：${a.year}年${a.plan ? "／予定額：" + a.plan + "円" : ""}`, due: "" });
     const late = tasks.filter(t => t.status !== "完了" && t.due && t.due < today());
     if (late.length)
         out.push({ level: 0, title: `期限を過ぎたタスクが${late.length}件あります`, evidence: late.map(t => t.name).join("、"), due: "" });
@@ -41,7 +44,7 @@ async function renderLife(view) {
     const count = (k, v) => proposals.filter(p => p[k] === v).length;
     view.innerHTML = `<h2>アプリが見つけた注意点</h2>`
         + (out.length ? out.map((f, i) => `<div class="card"><b>【${LEVELS[f.level]}】${esc(f.title)}</b><br><small>根拠：${esc(f.evidence)}</small><br>${make(f.title, `data-task="${i}"`)}</div>`).join("") : `<p class="empty">今のデータでは見つかりません。</p>`)
-        + `<h2>AIに全体を分析してもらう</h2><label>使うAI<select id="lifeAi">${Object.keys(AI_SITES).map(o => `<option>${o}</option>`).join("")}</select></label><label class="check"><input type="checkbox" id="lifeMask" checked>家族の名前を伏せる</label><button class="primary" id="lifeAsk">分析の質問文を作る</button>
+        + `<h2>AIに全体を分析してもらう</h2><label>使うAI<select id="lifeAi">${Object.keys(AI_SITES).map(o => `<option>${o}</option>`).join("")}</select></label><label class="check"><input type="checkbox" id="lifeMask" checked>家族の名前を伏せる</label><label class="check"><input type="checkbox" id="lifeAssets" checked>住宅・車の情報を送る</label><label class="check"><input type="checkbox" id="lifeMoney">支出の金額を送る</label><button class="primary" id="lifeAsk">分析の質問文を作る</button>
     <h2>住宅・車・持ち物</h2>${list("assets", assets, new Map(), "車検、保険、家電の保証などを登録してください。")}${addButton("assets")}
     <h2>家計（月ごとの登録分）</h2>${monthly(expenses).map(([m, v]) => `<div class="row"><div>${m}</div><b>${v.toLocaleString()}円</b></div>`).join("") || `<p class="empty">まだありません。</p>`}${addButton("expenses")}
     <h2>提案の振り返り</h2><p>採用 ${count("decision", "採用")}件／見送り ${count("decision", "見送り")}件／完了 ${count("progress", "完了")}件</p>`
@@ -68,13 +71,15 @@ document.addEventListener("click", async (e) => {
         if (el.id === "lifeAsk") {
             const ai = val("lifeAi"), mask = checked("lifeMask");
             const { proposals, expenses } = await check();
+            const money = checked("lifeMoney");
+            const stores = Object.keys(AI_DATA).filter(k => (k !== "expenses" || money) && (k !== "assets" || checked("lifeAssets")));
             const names = (d) => proposals.filter(p => p.decision === d).slice(-10).map(p => p.name).join("、") || "なし";
             const request = `家族の生活全体（予定・家計・住宅・車・持ち物）を横断して、改善点を見つけてください。見出しの先頭に優先度（高・中・低）を付け、優先順に並べてください。家族の満足度を下げない方法を重視してください。
 これまで採用した提案：${names("採用")}
 見送った提案：${names("見送り")}
-月ごとの支出（登録分のみ）：${monthly(expenses).map(([m, v]) => `${m} ${v}円`).join("、") || "不明"}`;
+月ごとの支出（登録分のみ）：${money ? monthly(expenses).map(([m, v]) => `${m} ${v}円`).join("、") || "不明" : "送らない"}`;
             tab = "ai";
-            await buildPrompt(ai, "生活全体の分析", Object.keys(AI_DATA), mask, request);
+            await buildPrompt(ai, "生活全体の分析", stores, mask, request);
             scrollTo(0, 0);
         }
     }
