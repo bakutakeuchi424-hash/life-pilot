@@ -3,7 +3,7 @@ interface Rec { id: string; createdAt: string; updatedAt: string; source: string
 type Field = [key: string, label: string, type?: string, options?: string[]];
 
 // 将来のPhaseで使うストアも先に用意しておく
-const LABELS = { family: "家族", goals: "目標", tasks: "タスク", preferences: "", events: "予定", places: "", expenses: "支出", assets: "", documents: "取込んだファイル", insights: "", proposals: "提案", feedback: "", aiSessions: "" };
+const LABELS = { family: "家族", goals: "目標", tasks: "タスク", preferences: "", events: "予定", places: "お出かけ記録", expenses: "支出", assets: "", documents: "取込んだファイル", insights: "", proposals: "提案", feedback: "", aiSessions: "" };
 const STORES = Object.keys(LABELS) as Store[];
 const SCHEMA = 1;
 const FIELDS: Partial<Record<Store, Field[]>> = {
@@ -14,6 +14,7 @@ const FIELDS: Partial<Record<Store, Field[]>> = {
   expenses: [["name", "内容（必須）"], ["date", "日付", "date"], ["amount", "金額（円）", "number"], ["place", "場所"], ["member", "関係する家族", "member"], ["memo", "メモ・根拠", "textarea"]],
   documents: [["name", "ファイル名（必須）"], ["memo", "メモ", "textarea"]],
   proposals: [["name", "提案（必須）"], ["reason", "理由", "textarea"], ["evidence", "根拠となるデータ", "textarea"], ["ai", "使用したAI"], ["decision", "あなたの判断", "select", ["未判断", "採用", "見送り"]], ["progress", "実行状況", "select", ["未着手", "実行中", "完了"]], ["memo", "メモ", "textarea"]],
+  places: [["name", "行った場所（必須）"], ["date", "日付", "date"], ["member", "特に楽しんだ人", "member"], ["rating", "感想", "select", ["また行きたい", "ふつう", "もういい"]], ["amount", "かかった金額（円）", "number"], ["memo", "メモ", "textarea"]],
 };
 
 let db: IDBDatabase;
@@ -42,7 +43,7 @@ const today = () => new Date().toLocaleDateString("sv-SE");
 function row(s: Store, r: Rec, names: Map<string, string>) {
   const done = r.status === "完了" || r.status === "達成";
   const late = !done && r.due && r.due < today();
-  const info = s === "proposals" ? [r.ai, r.decision, r.progress] : s === "family" ? [r.relation, r.birthday, r.hobbies] : [names.get(r.member), r.due && (late ? "期限超過 " : "期限 ") + r.due];
+  const info = s === "places" ? [r.date, r.rating] : s === "proposals" ? [r.ai, r.decision, r.progress] : s === "family" ? [r.relation, r.birthday, r.hobbies] : [names.get(r.member), r.due && (late ? "期限超過 " : "期限 ") + r.due];
   const check = s === "tasks" ? `<button data-toggle="${esc(r.id)}" aria-label="完了を切替">${done ? "✓" : "○"}</button>` : "";
   return `<div class="row ${done ? "done" : ""}">${check}<div data-edit="${s}:${esc(r.id)}" role="button" tabindex="0"><b>${esc(r.name)}</b><br><small>${esc(info.filter(Boolean).join("　"))}</small></div></div>`;
 }
@@ -55,11 +56,11 @@ async function render() {
   const names = new Map(family.map(f => [f.id, f.name]));
   const byDue = (a: Rec, b: Rec) => (a.due || "9999").localeCompare(b.due || "9999");
   goals.sort(byDue); tasks.sort(byDue);
-  $("nav").innerHTML = [["home", "ホーム"], ["family", "家族"], ["plan", "目標"], ["import", "取込"], ["ai", "AI"], ["settings", "設定"]]
+  $("nav").innerHTML = [["home", "ホーム"], ["family", "家族"], ["plan", "目標"], ["import", "取込"], ["outing", "外出"], ["ai", "AI"], ["settings", "設定"]]
     .map(([k, l]) => `<button data-tab="${k}" ${k === tab ? "aria-current=page" : ""}>${l}</button>`).join("");
   const view = $("view");
   if (editing) return renderForm(family);
-  $("title").textContent = tab === "home" ? new Date().toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" }) : ({ family: "家族", plan: "目標とタスク", import: "ファイル取込み", ai: "AI分析", settings: "設定" } as any)[tab];
+  $("title").textContent = tab === "home" ? new Date().toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" }) : ({ family: "家族", plan: "目標とタスク", import: "ファイル取込み", ai: "AI分析", outing: "お出かけ・旅行", settings: "設定" } as any)[tab];
   if (tab === "home") {
     const md = today().slice(5);
     const births = family.filter(f => f.birthday?.slice(5) === md).map(f => `<p>今日は${esc(f.name)}の誕生日です。</p>`).join("");
@@ -73,6 +74,8 @@ async function render() {
     view.innerHTML = list("family", family, names, "まだ登録がありません。") + addButton("family");
   } else if (tab === "plan") {
     view.innerHTML = `<h2>目標</h2>${list("goals", goals, names, "目標はまだありません。")}${addButton("goals")}<h2>タスク</h2>${list("tasks", tasks, names, "タスクはまだありません。")}${addButton("tasks")}`;
+  } else if (tab === "outing") {
+    await renderOuting(view);
   } else if (tab === "ai") {
     await renderAI(view, family, names);
   } else if (tab === "import") {
