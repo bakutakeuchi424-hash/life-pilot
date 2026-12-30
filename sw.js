@@ -1,5 +1,5 @@
 // 端末に保存した版を先に表示する。アプリを更新するときは必ず CACHE の番号を上げること
-const CACHE = "life-pilot-v9";
+const CACHE = "life-pilot-v10";
 const LIBS = "life-pilot-libs";
 const FILES = ["./", "index.html", "style.css", "app.js", "import.js", "ai.js", "outing.js", "council.js", "life.js", "manifest.webmanifest", "icon.png"];
 self.addEventListener("install", e => e.waitUntil(

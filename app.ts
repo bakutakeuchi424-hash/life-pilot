@@ -45,7 +45,7 @@ const today = () => new Date().toLocaleDateString("sv-SE");
 function row(s: Store, r: Rec, names: Map<string, string>) {
   const done = r.status === "完了" || r.status === "達成";
   const late = !done && r.due && r.due < today();
-  const info = s === "assets" ? [r.category, r.due && "次回 " + r.due, r.warranty && "保証 " + r.warranty] : s === "expenses" ? [r.date, r.amount && r.amount + "円"] : s === "places" ? [r.date, r.rating] : s === "proposals" ? [r.ai, r.decision, r.progress] : s === "family" ? [r.relation, r.birthday, r.hobbies] : [names.get(r.member), r.due && (late ? "期限超過 " : "期限 ") + r.due];
+  const info = s === "events" ? [r.date, r.place, names.get(r.member)] : s === "assets" ? [r.category, r.due && "次回 " + r.due, r.warranty && "保証 " + r.warranty] : s === "expenses" ? [r.date, r.amount && r.amount + "円"] : s === "places" ? [r.date, r.rating] : s === "proposals" ? [r.ai, r.decision, r.progress] : s === "family" ? [r.relation, r.birthday, r.hobbies] : [names.get(r.member), r.due && (late ? "期限超過 " : "期限 ") + r.due];
   const check = s === "tasks" ? `<button data-toggle="${esc(r.id)}" aria-label="完了を切替">${done ? "✓" : "○"}</button>` : "";
   return `<div class="row ${done ? "done" : ""}">${check}<div data-edit="${s}:${esc(r.id)}" role="button" tabindex="0"><b>${esc(r.name)}</b><br><small>${esc(info.filter(Boolean).join("　"))}</small></div></div>`;
 }
@@ -61,6 +61,7 @@ async function render() {
   $("nav").innerHTML = [["home", "ホーム"], ["family", "家族"], ["plan", "目標"], ["import", "取込"], ["outing", "外出"], ["ai", "AI"], ["settings", "設定"]]
     .map(([k, l]) => `<button data-tab="${k}" ${k === (tab === "council" ? "ai" : tab === "life" ? "home" : tab) ? "aria-current=page" : ""}>${l}</button>`).join("");
   const view = $("view");
+  const upcoming = (await all("events")).filter(e => !e.date || e.date >= today()).sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
   if (editing) return renderForm(family);
   $("title").textContent = tab === "home" ? new Date().toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" }) : ({ family: "家族", plan: "目標とタスク", import: "ファイル取込み", ai: "AI分析", outing: "お出かけ・旅行", council: "3社協議", life: "生活の見直し", settings: "設定" } as any)[tab];
   if (tab === "home") {
@@ -70,6 +71,7 @@ async function render() {
     const stale = family.length && (!last || Date.now() - Date.parse(last) > 7 * 864e5);
     view.innerHTML = `<button class="primary" data-tab="life">生活全体の見直し（住宅・車・家計）</button>` + births + (stale ? `<p>バックアップが1週間以上ありません。「設定」から保存してください。</p>` : "")
       + (family.length ? "" : `<p>まず家族を登録しましょう。</p>${addButton("family")}`)
+      + `<h2>これからの予定</h2>${list("events", upcoming.slice(0, 5), names, "予定はまだありません。")}${addButton("events")}`
       + `<h2>やること</h2>${list("tasks", tasks.filter(t => t.status !== "完了").slice(0, 5), names, "未完了のタスクはありません。")}${addButton("tasks")}`
       + `<h2>進行中の目標</h2>${list("goals", goals.filter(g => g.status !== "達成"), names, "「目標」から追加できます。")}`;
   } else if (tab === "family") {
