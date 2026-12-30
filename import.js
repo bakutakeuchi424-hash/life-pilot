@@ -75,7 +75,9 @@ function parse(text, family) {
         const kind = due ? "tasks" : amount ? "expenses" : "events";
         const place = line.match(/(?:場所|会場|店名|利用先)\s*:\s*([^\s、,]+)/)?.[1] || "";
         const member = family.find(f => line.includes(f.name))?.id || "";
-        return [{ on: true, kind, name: line.slice(0, 40), date, amount, place, member, line, dup: false }];
+        // 表の見出し（内容:など）があれば、その値だけを内容にする
+        const title = line.match(/(?:内容|項目|品名|件名|摘要|タイトル)\s*:\s*(.+?)(?=\s+[^\s:]+:|$)/)?.[1];
+        return [{ on: true, kind, name: (title || line).slice(0, 40), date, amount, place, member, line, dup: false }];
     });
 }
 const keyOf = (kind, r) => [kind, r.name, r.date || r.due || "", r.amount || ""].join("|");
